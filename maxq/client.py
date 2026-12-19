@@ -1373,7 +1373,9 @@ class MaxQClient(RecordClient, AtifRecords, QueryClient, PrimitivesClient):
         `sink_for(headers)` may return an object whose `update(memoryview)` sees each received piece of a success
         body (used to hash while receiving).
         """
-        is_idem = method in _IDEM or path in _READ_ONLY_POSTS or self._cluster and b"X-MaxQ-Attempt:" in head
+        # A new caller attempt cannot reuse the original write's deduplication header.
+        read_only = method in _IDEM or (method == "POST" and path in _READ_ONLY_POSTS)
+        is_idem = read_only or self._cluster and b"X-MaxQ-Attempt:" in head
         is_io = isinstance(payload, io.IOBase)
         fstart = payload.tell() if is_io and payload.seekable() else None
         r429 = 0
@@ -1435,7 +1437,8 @@ class MaxQClient(RecordClient, AtifRecords, QueryClient, PrimitivesClient):
                 # Streaming: the caller now owns the connection.
                 owned = None
                 return conn, status, rh, keep, (kind, n), None
-            except MaxQError:
+            except MaxQError as exc:
+                exc._read_only = read_only
                 self._rel(owned, False)
                 raise
             except _RECONN_ERR as exc:
@@ -1445,15 +1448,17 @@ class MaxQClient(RecordClient, AtifRecords, QueryClient, PrimitivesClient):
                     rconn = True
                     continue
                 what = "request" if sent else "connect"
-                raise TransportError(
-                    f"HTTP {what} failed ({method} {path}). Check the server URL and network: {exc}"
-                ) from exc
+                error = TransportError(f"HTTP {what} failed ({method} {path}). Check the server URL and network: {exc}")
+                error._read_only = read_only
+                raise error from exc
             except OSError as exc:
                 self._rel(owned, False)
                 err = _timeout_err(exc)
-                raise TransportError(
+                error = TransportError(
                     f"HTTP error ({method} {path}). Check the server URL, network and TLS settings: {err}"
-                ) from err
+                )
+                error._read_only = read_only
+                raise error from err
             except BaseException:
                 self._rel(owned, False)
                 raise

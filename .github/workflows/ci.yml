@@ -21,3 +21,5 @@ jobs:
       - run: |
           python -m pip install --no-deps dist/*.whl
           python -I -c "from maxq import MaxQClient; from importlib.metadata import metadata; assert 'Private :: Do Not Upload' in metadata('maxq').get_all('Classifier')"
+          python -I checks/package.py
+          python -I checks/readme.py

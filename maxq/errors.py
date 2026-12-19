@@ -19,6 +19,43 @@ class MaxQError(Exception):
         self.code = code
         self.status_code = status_code
         self.details = details or {}
+        self._read_only = False
+
+    @property
+    def retryable(self) -> bool:
+        """Whether the failed request can be retried without repeating a write."""
+        if self.details.get("batches_committed"):
+            return False
+        if isinstance(self, RateLimitedError) and self.status_code == 429:
+            return True
+        return self._read_only and (isinstance(self, TransportError) or self.status_code in (408, 500, 502, 503, 504))
+
+    @property
+    def hint(self) -> str:
+        """An actionable recovery step independent of the server's error message."""
+        if self.details.get("batches_committed"):
+            return "Check batches_committed and resume from the first uncommitted batch."
+        if isinstance(self, AuthError):
+            return "Check MAXQ_API_KEY and the API URL."
+        if isinstance(self, MaxQPermissionError):
+            return "Check the key's corpus and permissions."
+        if isinstance(self, NotFoundError):
+            return "Check the API URL, corpus and run ID."
+        if isinstance(self, RateLimitedError) and self.retryable:
+            return "Wait for retry_after_ms when provided, then retry the request."
+        if self.retryable:
+            return "Retry the read with backoff."
+        if isinstance(self, TransportError) or (self.status_code or 0) >= 500:
+            return "Check the connection and confirm whether the write succeeded before resubmitting."
+        if isinstance(self, AlreadyExistsError):
+            return "Read the existing run and check its revision."
+        if isinstance(self, TokenizerMismatchError):
+            return "Use the same tokenizer specification as the recorded run."
+        if isinstance(self, (IntegrityError, CorruptionError)):
+            return "Discard the incomplete result and verify the source."
+        if isinstance(self, InvalidInputError):
+            return self.message
+        return "Check the error code and request parameters."
 
 
 class MaxQPermissionError(MaxQError, builtins.PermissionError):

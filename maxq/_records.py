@@ -72,6 +72,11 @@ class RunMeta:
     total_tokens: int
     score: float | None = None
 
+    @property
+    def id(self) -> str:
+        """Run identifier for corpus.run() and corpus.export()."""
+        return self.run_id
+
     @classmethod
     def from_wire(cls, data):
         return cls(

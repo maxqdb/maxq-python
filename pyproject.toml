@@ -34,7 +34,7 @@ include = ["maxq"]
 namespaces = false
 
 [tool.setuptools.package-data]
-maxq = ["py.typed"]
+maxq = ["py.typed", "wordmark.svg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,24 +1,23 @@
-# MaxQ for Python
+<h1><img src="./maxq/wordmark.svg" width="94" alt="MaxQ" align="middle"> <samp>/ python</samp></h1>
 
-Record agent trajectories, replay the exact tokens, and export training batches.
+Find a failed agent run, replay its tokens, and fork it at the step you want to change.
 
-Python 3.10+ · standard library only
+Python 3.10+ · Standard library only · [API](#reference)
 
-## Install
+## install
 
-Install from the repository root with your virtual environment active.
+Activate your virtual environment and install from the repository root.
 
 ```sh
 python -m pip install .
 ```
 
-## Find failed runs
+## find a failed run
 
-Create a read key in [Keys](https://app.maxquery.dev/keys). Replace `my-corpus` with its corpus. In Bash or Zsh, paste the key when the terminal waits for input, then press Enter.
+Create a [read key](https://app.maxquery.dev/keys) for your corpus. Replace `training` with its name. The last line reads the key silently in Bash and Zsh.
 
 ```sh
-export MAXQ_URL=https://api.maxquery.dev
-export MAXQ_NAMESPACE=my-corpus
+export MAXQ_NAMESPACE=training
 export MAXQ_API_KEY
 read -rs MAXQ_API_KEY
 ```
@@ -27,56 +26,69 @@ Save as `runs.py` and run `python runs.py`.
 
 ```python
 import os
-from maxq import MaxQClient
+from maxq import MaxQ
 
-corpus = os.environ["MAXQ_NAMESPACE"]
-with MaxQClient(os.environ["MAXQ_URL"], api_key=os.environ["MAXQ_API_KEY"]) as db:
-    runs = db.search(corpus, status="Failed", top_k=5)
-    print([run.run_id for run in runs])
+with MaxQ() as db:
+    corpus = db.corpus(os.environ["MAXQ_NAMESPACE"])
+    hits = corpus.search(status="failed", limit=5)
+    print([hit.id for hit in hits])
+    if hits:
+        run = corpus.run(hits[0].id)
+        print([step.role for step in run.get().steps])
 ```
 
-`[]` means the query succeeded and no runs matched.
+You’ll see up to five run IDs and the roles in the first run. `[]` means no runs matched.
 
-## Record, replay and fork
+## record, replay and fork
 
-Run this separately with a write key scoped to a scratch corpus. The fork keeps the user prompt so you can try a different answer.
+Switch to a scratch corpus with read, write, fork and export access. This standalone example records two steps, forks after the user prompt, then exports the original run to `<run-id>.mqtr`.
 
 ```python
 import os
-from maxq import MaxQClient, chat
+from maxq import MaxQ, chat
 
-corpus = os.environ["MAXQ_NAMESPACE"]
 messages = [
     {"role": "user", "content": "What is 17 × 3?"},
     {"role": "assistant", "content": "51"},
 ]
 
-with MaxQClient(os.environ["MAXQ_URL"], api_key=os.environ["MAXQ_API_KEY"]) as db:
-    saved = chat.ingest(db, corpus, messages)
-    run = db.get_run(corpus, saved.run_id)
-    assert chat.messages(run) == messages
-    assert db.replay(corpus, run.run_id) == run.tokens
+with MaxQ() as db:
+    corpus = db.corpus(os.environ["MAXQ_NAMESPACE"])
+    saved = corpus.ingest(messages)
+    run = corpus.run(saved.id)
+    record = run.get()
+    assert chat.messages(record) == messages
+    assert run.replay() == record.tokens
 
-    fork = db.fork_run(corpus, run.run_id, at_step=0)
-    print(run.run_id, fork.run_id)
+    fork = run.fork(step=0)
+    print(run.id, fork.id)
 
-    batch = db.export_training_batch(corpus, [run.run_id], raw=True)
-    with open(f"{run.run_id}.mqtr", "xb") as output:
-        output.write(batch)
+    batch = run.export()
+    with open(f"{run.id}.mqtr", "xb") as output:
+        output.write(batch.encode_mqtr())
 ```
 
-`chat.ingest` uses UTF-8 bytes for plain text. For training, supply the original `token_ids` on every message and pass the matching `TokenizerSpec` as `tokenizer`.
+The example uses UTF-8 bytes. For training, keep the model’s original token IDs and matching tokenizer. Pass `token_ids` on each message and `tokenizer` to `corpus.ingest`.
 
-## Reference
+## reference
+
+The default API origin is `https://api.maxquery.dev`. Set `MAXQ_URL` to override it.
 
 | Task | API |
 | --- | --- |
-| Inspect a run | `db.get_run(corpus, run_id)` returns metadata and steps |
-| Replay a range | `db.replay(corpus, run_id, start_token=0, end_token=32)` excludes the end |
-| Branch | `at_step` includes the zero-based step. `at_token` takes a prefix length |
-| Search | Use `query_tokens` for an exact sequence or `query_vector` for similarity |
+| Inspect a run | `run.get()` returns metadata and steps |
+| Replay a range | `run.replay(start_token=0, end_token=32)` excludes the end |
+| Branch | `run.fork(step=12)` includes the zero-based step |
+| Search | `corpus.search(query_tokens=ids)` for an exact sequence or `corpus.search(query_vector=vector)` for similarity |
+| Export | `corpus.export([first.id, second.id])` keeps the supplied order |
 
-Catch `maxq.MaxQError` and inspect `code` and `status_code`. For a 401, check the key. For a 403, check its corpus and permissions.
+Pass `base_url` or `api_key` to override the environment. `MaxQClient` remains available for direct API calls.
+
+## errors
+
+Catch `maxq.MaxQError` for `code`, `status_code`, `hint` and `retryable`. If a write loses its response, check the corpus before resubmitting. A rate limit includes `retry_after_ms` when the server provides a delay.
+
+## adapters
 
 Optional extras include `.[numpy]` for arrays, `.[torch]` for tensors and `.[fast]` for faster integrity checks.
 

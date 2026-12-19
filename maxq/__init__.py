@@ -120,9 +120,11 @@ from .types import (
     ToolCallSpan,
 )
 
+from .workflows import Corpus, MaxQ, Run
+
 
 def capture(prefix="agents", *, spool=None, model_client=None):
-    """Record one episode from installed model and tool clients. See docs/ROLLOUTS.md."""
+    """Record one episode from installed model and tool clients."""
     from ._capture import capture as start
 
     return start(prefix, spool=spool, model_client=model_client)
@@ -160,6 +162,9 @@ __all__ = [
     "RunMeta",
     "__version__",
     "open",
+    "MaxQ",
+    "Corpus",
+    "Run",
     "MaxQClient",
     "AdvantageRecomputeGroupStat",
     "AdvantageRecomputeReport",
