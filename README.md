@@ -1,4 +1,4 @@
-<h1><img src="./maxq/wordmark.svg" width="94" alt="MaxQ" align="middle"> <samp>/ python</samp></h1>
+<h1><img src="./maxq/wordmark.svg" width="184" height="36" alt="MaxQ python"></h1>
 
 Find a failed agent run, replay its tokens, and fork it at the step you want to change.
 
