@@ -1,20 +1,15 @@
-<h1><img src="./maxq/wordmark.svg" width="184" height="36" alt="MaxQ python"></h1>
+<img src="./maxq/wordmark.svg" width="84" alt="MaxQ">
 
-Find a failed agent run, replay its tokens, and fork it at the step you want to change.
-
-Python 3.10+ · Standard library only · [API](#reference)
-
-## install
-
-Activate your virtual environment and install from the repository root.
+Python SDK for agent trajectories. Python 3.10+, standard library only.
 
 ```sh
+# From the repository root
 python -m pip install .
 ```
 
-## find a failed run
+### find a failed run
 
-Create a [read key](https://app.maxquery.dev/keys) for your corpus. Replace `training` with its name. The last line reads the key silently in Bash and Zsh.
+Create a [read key](https://app.maxquery.dev/keys) for your corpus. Replace `training` with its name and paste the key at the hidden prompt.
 
 ```sh
 export MAXQ_NAMESPACE=training
@@ -37,11 +32,11 @@ with MaxQ() as db:
         print([step.role for step in run.get().steps])
 ```
 
-You’ll see up to five run IDs and the roles in the first run. `[]` means no runs matched.
+`[]` means no runs matched.
 
-## record, replay and fork
+### record, replay and fork
 
-Switch to a scratch corpus with read, write, fork and export access. This standalone example records two steps, forks after the user prompt, then exports the original run to `<run-id>.mqtr`.
+Use a scratch corpus with read, write, fork and export access. This forks after the prompt and saves the original run as `<run-id>.mqtr`.
 
 ```python
 import os
@@ -70,9 +65,7 @@ with MaxQ() as db:
 
 The example uses UTF-8 bytes. For training, keep the model’s original token IDs and matching tokenizer. Pass `token_ids` on each message and `tokenizer` to `corpus.ingest`.
 
-## reference
-
-The default API origin is `https://api.maxquery.dev`. Set `MAXQ_URL` to override it.
+### reference
 
 | Task | API |
 | --- | --- |
@@ -84,11 +77,13 @@ The default API origin is `https://api.maxquery.dev`. Set `MAXQ_URL` to override
 
 Pass `base_url` or `api_key` to override the environment. `MaxQClient` remains available for direct API calls.
 
-## errors
+Set `MAXQ_URL` to override `https://api.maxquery.dev`.
+
+### errors
 
 Catch `maxq.MaxQError` for `code`, `status_code`, `hint` and `retryable`. If a write loses its response, check the corpus before resubmitting. A rate limit includes `retry_after_ms` when the server provides a delay.
 
-## adapters
+### adapters
 
 Optional extras include `.[numpy]` for arrays, `.[torch]` for tensors and `.[fast]` for faster integrity checks.
 
