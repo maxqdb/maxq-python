@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,13 +8,14 @@ version = "0.1.0"
 description = "Python SDK for the MaxQ agent trajectory database"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "Proprietary" }
+license = "LicenseRef-Proprietary"
+license-files = ["LICENSE"]
 authors = [{ name = "MaxQ Inc." }]
 keywords = ["maxq", "reinforcement-learning", "grpo", "ppo", "dpo", "sft", "ai-agents", "pytorch", "flash-attention", "trajectory-database"]
 classifiers = [
     "Private :: Do Not Upload",
     "Development Status :: 4 - Beta", "Intended Audience :: Developers", "Intended Audience :: Science/Research",
-    "License :: Other/Proprietary License", "Operating System :: OS Independent",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3", "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11", "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13", "Topic :: Scientific/Engineering :: Artificial Intelligence", "Typing :: Typed",
