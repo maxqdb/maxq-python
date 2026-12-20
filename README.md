@@ -1,5 +1,7 @@
 <img src="./maxq/wordmark.svg" width="84" alt="MaxQ">
 
+# MaxQ Python API library
+
 Python SDK for agent trajectories. Python 3.10+, standard library only.
 
 ```sh
@@ -63,7 +65,7 @@ with MaxQ() as db:
         output.write(batch.encode_mqtr())
 ```
 
-The example uses UTF-8 bytes. For training, keep the model’s original token IDs and matching tokenizer. Pass `token_ids` on each message and `tokenizer` to `corpus.ingest`.
+The example uses UTF-8 bytes. For training, keep the model's original token IDs and matching tokenizer. Pass `token_ids` on each message and `tokenizer` to `corpus.ingest`.
 
 ### reference
 
@@ -88,3 +90,7 @@ Catch `maxq.MaxQError` for `code`, `status_code`, `hint` and `retryable`. If a w
 Optional extras include `.[numpy]` for arrays, `.[torch]` for tensors and `.[fast]` for faster integrity checks.
 
 [Chat](./maxq/chat.py) · [Training](./maxq/training.py) · [Datasets](./maxq/dataset.py)
+
+### license
+
+MIT License. See [LICENSE](./LICENSE).
