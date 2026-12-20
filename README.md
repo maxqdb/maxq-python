@@ -1,5 +1,3 @@
-<img src="./maxq/wordmark.svg" width="84" alt="MaxQ">
-
 # MaxQ Python API library
 
 Python SDK for agent trajectories. Python 3.10+, standard library only.
