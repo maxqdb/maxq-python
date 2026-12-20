@@ -226,3 +226,12 @@ class SDKTests(unittest.TestCase):
         for name in maxq.__all__:
             with self.subTest(name=name):
                 self.assertIsNotNone(getattr(maxq, name))
+
+    def test_dlpack_does_not_mutate_global_pythonapi(self):
+        import array
+        import ctypes
+
+        self.assertIsNone(ctypes.pythonapi.PyCapsule_New.argtypes)
+        buf = maxq.ZeroCopyBuffer(array.array("i", [1, 2, 3, 4]), "i32")
+        capsule = buf.__dlpack__()
+        self.assertEqual(type(capsule).__name__, "PyCapsule")

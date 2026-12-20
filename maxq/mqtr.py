@@ -192,7 +192,7 @@ class _ArA(ctypes.Structure):
     ]
 
 
-_py = ctypes.pythonapi
+_py = ctypes.PyDLL(ctypes.pythonapi._name, handle=ctypes.pythonapi._handle)
 _LIVE = {}
 _DL_NM = _ccp(b"dltensor")
 _AS_NM = _ccp(b"arrow_schema")
